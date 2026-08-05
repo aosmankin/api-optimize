@@ -1,8 +1,9 @@
 # apiopt
 
-Небольшой API для экспериментов с `pprof`, benchmark и trace. Сервис принимает список чисел и возвращает уникальные значения, сохраняя порядок.
+Небольшой учебный API, на котором я пробовал `pprof`, benchmark и trace.
+Сервис принимает массив чисел и возвращает его без повторов, сохраняя порядок.
 
-## Запуск
+Запуск:
 
 ```bash
 go run ./cmd/api
@@ -22,15 +23,13 @@ curl -X POST localhost:8080/unique \
 {"numbers":[3,1,2],"count":3}
 ```
 
-## Нагрузка и профилирование
-
-Нагрузчик запускается отдельно:
+Для нагрузки есть отдельная команда:
 
 ```bash
 go run ./cmd/load -workers 8 -duration 20s
 ```
 
-Во время нагрузки можно снять профиль или trace:
+Пока она работает, можно снять профиль или trace:
 
 ```bash
 go tool pprof 'http://localhost:8080/debug/pprof/profile?seconds=20'
@@ -39,17 +38,16 @@ curl -o trace.out 'http://localhost:8080/debug/pprof/trace?seconds=5'
 go tool trace trace.out
 ```
 
-Benchmark:
+Benchmark запускается так:
 
 ```bash
 go test ./internal/api -bench BenchmarkUniqueNumbers -benchmem
 ```
 
-В истории есть теги `before-optimization` и `after-optimization`. Сначала дубли искались вложенным циклом, затем поиск был заменён на `map[int]struct{}`. На моей машине новый вариант работал примерно в два раза быстрее, но использовал больше памяти на операцию. Для этого примера я оставил вариант с `map`, потому что под нагрузкой основным узким местом был CPU.
+Изначально повторы искались вложенным циклом. После профилирования я заменил этот участок на `map[int]struct{}`. По CPU стало заметно лучше, хотя памяти новый вариант использует больше. Старую и новую версии можно посмотреть по тегам `before-optimization` и `after-optimization`.
 
-Проверка проекта:
+Тесты:
 
 ```bash
 go test ./...
-go vet ./...
 ```
