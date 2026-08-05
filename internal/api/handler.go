@@ -26,23 +26,25 @@ func uniqueNumbers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result := make([]int, 0)
+	result := make([]int, 0, len(request.Numbers))
+	seen := make(map[int]struct{}, len(request.Numbers))
+
 	for _, number := range request.Numbers {
-		found := false
-		for _, saved := range result {
-			if saved == number {
-				found = true
-				break
-			}
+		if _, ok := seen[number]; ok {
+			continue
 		}
-		if !found {
-			result = append(result, number)
-		}
+		seen[number] = struct{}{}
+		result = append(result, number)
+	}
+
+	response := struct {
+		Numbers []int `json:"numbers"`
+		Count   int   `json:"count"`
+	}{
+		Numbers: result,
+		Count:   len(result),
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"numbers": result,
-		"count":   len(result),
-	})
+	_ = json.NewEncoder(w).Encode(response)
 }
