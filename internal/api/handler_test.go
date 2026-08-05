@@ -20,7 +20,7 @@ func TestUniqueNumbers(t *testing.T) {
 		t.Fatalf("unexpected status: %d", resp.Code)
 	}
 
-	want := `{"count":3,"numbers":[3,1,2]}`
+	want := `{"numbers":[3,1,2],"count":3}`
 	got := strings.TrimSpace(resp.Body.String())
 	if got != want {
 		t.Fatalf("unexpected response: %s", got)
