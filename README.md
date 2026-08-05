@@ -1,6 +1,6 @@
 # apiopt
 
-Небольшой HTTP-сервис для экспериментов с `pprof`, benchmark и trace. Endpoint принимает список чисел и возвращает уникальные значения в исходном порядке.
+Небольшой API для экспериментов с `pprof`, benchmark и trace. Сервис принимает список чисел и возвращает уникальные значения, сохраняя порядок.
 
 ## Запуск
 
@@ -8,7 +8,7 @@
 go run ./cmd/api
 ```
 
-Проверка:
+Пример запроса:
 
 ```bash
 curl -X POST localhost:8080/unique \
@@ -22,49 +22,32 @@ curl -X POST localhost:8080/unique \
 {"numbers":[3,1,2],"count":3}
 ```
 
-## Нагрузка и профили
+## Нагрузка и профилирование
 
-В отдельном терминале:
+Нагрузчик запускается отдельно:
 
 ```bash
 go run ./cmd/load -workers 8 -duration 20s
 ```
 
-CPU profile:
+Во время нагрузки можно снять профиль или trace:
 
 ```bash
-go tool pprof http://localhost:8080/debug/pprof/profile?seconds=20
-```
-
-Heap profile:
-
-```bash
+go tool pprof 'http://localhost:8080/debug/pprof/profile?seconds=20'
 go tool pprof http://localhost:8080/debug/pprof/heap
-```
-
-Trace:
-
-```bash
 curl -o trace.out 'http://localhost:8080/debug/pprof/trace?seconds=5'
 go tool trace trace.out
 ```
 
-## Benchmark
+Benchmark:
 
 ```bash
 go test ./internal/api -bench BenchmarkUniqueNumbers -benchmem
 ```
 
-В репозитории оставлены теги `before-optimization` и `after-optimization`. На моей машине получилось примерно так:
+В истории есть теги `before-optimization` и `after-optimization`. Сначала дубли искались вложенным циклом, затем поиск был заменён на `map[int]struct{}`. На моей машине новый вариант работал примерно в два раза быстрее, но использовал больше памяти на операцию. Для этого примера я оставил вариант с `map`, потому что под нагрузкой основным узким местом был CPU.
 
-```text
-before: 1.19 ms/op, 209 KB/op, 69 allocs/op
-after:  0.50 ms/op, 332 KB/op, 55 allocs/op
-```
-
-Главная проблема была в поиске дублей обычным вложенным циклом. После замены на `map[int]struct{}` обработка стала примерно в 2.4 раза быстрее. Число аллокаций уменьшилось, но общий объём памяти на операцию вырос из-за хеш-таблицы. Для этого задания я оставил такой компромисс: под нагрузкой CPU оказался важнее.
-
-## Проверка проекта
+Проверка проекта:
 
 ```bash
 go test ./...
